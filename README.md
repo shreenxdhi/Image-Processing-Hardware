@@ -1,12 +1,12 @@
-# Hardware Image Processor - RTL to GDSII (Sky130 ASIC)
+# Hardware Image Processor - Sobel Edge Detection (Sky130)
 
-A pipelined hardware Sobel edge detection accelerator designed and implemented through the complete RTL-to-GDSII ASIC design flow using the open-source Sky130 HD PDK.
+A streaming hardware Sobel edge detection accelerator, synthesized and placed with the open-source Sky130 HD PDK. Global routing is done. Detailed routing and timing sign-off are not.
 
 ## Overview
 
-The chip takes a 642x350 grayscale image from an on-chip ROM, streams pixels through a Sobel edge detection pipeline, and outputs a binary thresholded edge map. The design was verified at the RTL level, synthesized to Sky130 HD standard cells using Yosys, and implemented through full physical design using OpenROAD.
+The chip takes a 642x350 grayscale image from an on-chip ROM, streams pixels through a Sobel edge detection pipeline, and outputs a binary thresholded edge map. The design was verified at the RTL level, synthesized to Sky130 HD standard cells using Yosys, and taken through floorplanning, placement, clock tree synthesis and global routing using OpenROAD.
 
-- Image dimensions: 642 x 350 pixels (224,910 total pixels)
+- Image dimensions: 642 x 350 pixels (224,700 total pixels)
 - Technology: SkyWater 130nm HD Process (sky130_fd_sc_hd)
 - Target Clock: 33 MHz (30 ns period)
 
@@ -88,7 +88,7 @@ hardware-img/
 | Simulator | Icarus Verilog (`iverilog -g2012`) |
 | Pixels Processed | 222,720 |
 | Mismatches vs Python Reference | 0 |
-| Verilator Lint | 0 errors, 0 warnings |
+| Verilator Lint (default settings) | 0 errors, 0 warnings |
 
 ### Synthesis (Yosys + Sky130 HD)
 
@@ -108,15 +108,21 @@ The largest contributor is `image_rom` (~60,779 cells), which stores the 642x350
 
 | Metric | Value |
 |---|---|
-| Core Area | 904,200 um^2 (~0.9 mm^2) |
+| Cell Area (without fill cells) | 904,200 um^2 (~0.9 mm^2) |
 | Utilization | 48% |
-| Post-route Instances | 302,929 |
-| Standard Cells | 69,415 |
+| Instances after global routing | 302,929 |
+| Combinational Cells | 69,415 |
 | Flip-flops | 10,471 |
 | Clock Buffers | 1,435 |
-| Setup Slack | +0.87 ns |
-| Hold Slack | +0.34 ns |
-| Total Power | 98.4 mW |
+
+#### Timing status at 33 MHz: not closed
+
+| Estimate | Setup Slack | Hold Slack |
+|---|---|---|
+| Placement-based | +0.87 ns | +0.34 ns |
+| Global-route-based | -23.61 ns | +0.35 ns |
+
+The global-route estimate fails setup timing. Detailed routing, parasitic extraction and sign-off STA have not been run. These numbers come from a local OpenROAD run. The files in `openroad/reports/` are incomplete.
 
 ---
 
@@ -175,4 +181,4 @@ make view
 
 - `image_rom` is synthesized as combinational logic (no SRAM blocks) to remain fully compatible with Yosys open-source synthesis.
 - `synth_sky130.ys` reads the PDK Liberty path from the `PDK_ROOT` environment variable for portability. If not set, it falls back to the default installed path.
-- The design achieves timing closure at 33 MHz (+0.87 ns setup slack).
+- Timing is not yet closed at 33 MHz (see Timing status). Next steps: pipeline the Sobel datapath, run detailed routing, then check routed timing.
